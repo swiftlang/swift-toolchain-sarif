@@ -49,7 +49,7 @@ public final class Run: JSONRepresentable<RunRecord> {
   public var columnKind: ColumnKind?
   public var artifacts: OrderedSet<Artifact>
   public var tool: Tool
-  public private(set) var results: [Result]
+  public var results: [Result]
   public var logicalLocations: OrderedSet<LogicalLocation>
   public var defaultEncoding: String?
   public var defaultSourceLanguage: HierarchicalString?

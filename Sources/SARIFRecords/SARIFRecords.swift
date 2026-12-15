@@ -1,3 +1,15 @@
+//===----------------------------------------------------------------------===//
+//
+// This source file is part of the Swift.org open source project
+//
+// Copyright (c) 2026 Apple Inc. and the Swift project authors
+// Licensed under Apache License v2.0 with Runtime Library Exception
+//
+// See https://swift.org/LICENSE.txt for license information
+// See https://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
+//
+//===----------------------------------------------------------------------===//
+
 import Foundation
 import OrderedCollections
 
@@ -390,19 +402,22 @@ public struct SuppressionRecord: SARIFRecordConstraints {
   public let location: LocationRecord?
   public let guid: UUID?
   public let justification: String?
+  public let properties: PropertyBagRecord?
 
   public init(
     kind: SuppressionKind,
     status: SuppressionStatus? = nil,
     location: LocationRecord? = nil,
     guid: UUID? = nil,
-    justification: String? = nil
+    justification: String? = nil,
+    properties: PropertyBagRecord? = nil
   ) {
     self.kind = kind
     self.status = status
     self.location = location
     self.guid = guid
     self.justification = justification
+    self.properties = properties
   }
 }
 

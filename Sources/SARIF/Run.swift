@@ -1,3 +1,15 @@
+//===----------------------------------------------------------------------===//
+//
+// This source file is part of the Swift.org open source project
+//
+// Copyright (c) 2026 Apple Inc. and the Swift project authors
+// Licensed under Apache License v2.0 with Runtime Library Exception
+//
+// See https://swift.org/LICENSE.txt for license information
+// See https://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
+//
+//===----------------------------------------------------------------------===//
+
 fileprivate import BitCollections
 import Foundation
 public import OrderedCollections
@@ -87,7 +99,8 @@ public final class Run: JSONRepresentable<RunRecord> {
       }
       .map { resultRecord in
         try Result(
-          from: resultRecord, sink: sink, rules: ruleResolver,
+          from: resultRecord, propertyProviders: propertyProviders,
+          sink: sink, rules: ruleResolver,
           artifacts: artifactResolver,
           logicalLocations: logicalLocationMap)
       }

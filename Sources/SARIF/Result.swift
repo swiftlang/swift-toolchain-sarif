@@ -1,3 +1,15 @@
+//===----------------------------------------------------------------------===//
+//
+// This source file is part of the Swift.org open source project
+//
+// Copyright (c) 2026 Apple Inc. and the Swift project authors
+// Licensed under Apache License v2.0 with Runtime Library Exception
+//
+// See https://swift.org/LICENSE.txt for license information
+// See https://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
+//
+//===----------------------------------------------------------------------===//
+
 import Foundation
 public import SARIFRecords
 
@@ -123,6 +135,7 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
   public var correlationGuid: UUID? = nil
   public var message: Message
   public var locations: [Location] = []
+  public var relatedLocations: [Location] = []
   public var analysisTarget: ArtifactLocationReference? = nil
   public var fingerprints: Fingerprints = .empty
   public var partialFingerprints: Fingerprints = .empty
@@ -130,6 +143,7 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
   public var rule: Rule
   public var kind: Kind = .fail(level: .warning)
   public var rank: Float? = nil
+  public var suppressions: [Suppression] = []
   public var resolvedMessage: MultiFormatMessageString {
     self.getMessageString()!
   }
@@ -146,8 +160,8 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
   }
 
   internal init(
-    from resultRecord: ResultRecord, sink: any ValidationSink,
-    rules: RuleResolver,
+    from resultRecord: ResultRecord, propertyProviders: PropertyProviders,
+    sink: any ValidationSink, rules: RuleResolver,
     artifacts: ArtifactReferenceResolver,
     logicalLocations: LogicalLocationLoadMap
   ) throws {
@@ -171,11 +185,20 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
       case .review: .review
       }
     self.message = try .init(from: record.message, sink: sink)
-    self.locations = try (record.locations ?? []).map {
-      try Location(
-        from: $0, sink: sink, artifacts: artifacts,
-        logicalLocations: logicalLocations)
+
+    func loadLocations(_ locationRecords: [LocationRecord]?) throws
+      -> [Location]
+    {
+      try (locationRecords ?? []).map { locationRecord in
+        try Location(
+          from: locationRecord, sink: sink, artifacts: artifacts,
+          logicalLocations: logicalLocations)
+      }
     }
+
+    self.locations = try loadLocations(record.locations)
+    self.relatedLocations = try loadLocations(record.relatedLocations)
+
     self.analysisTarget = try record.analysisTarget.map {
       try ArtifactLocationReference(from: $0, sink: sink, artifacts: artifacts)
     }
@@ -184,7 +207,14 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
     self.rank = record.rank  // TODO: Validation
     self.baselineState = record.baselineState
 
-    // TODO: codeFlows, graphs, graphTraversals, stacks, relatedLocations, suppressions, attachments, workItemUris, hostedViewerUri, provenance, fixes, occurrenceCount,
+    self.suppressions = try (record.suppressions ?? []).map {
+      try Suppression(
+        from: $0, propertyProviders: propertyProviders, sink: sink,
+        artifacts: artifacts,
+        logicalLocations: logicalLocations)
+    }
+
+    // TODO: codeFlows, graphs, graphTraversals, stacks, relatedLocations, attachments, workItemUris, hostedViewerUri, provenance, fixes, occurrenceCount,
 
     try $record.validateRuleId(\.ruleId)
     if let rule = record.rule {
@@ -248,8 +278,9 @@ public final class Result: JSONRepresentableWithContext<ResultRecord>,
       ruleIndex: ruleReference.ruleIndex,
       rule: ruleReference.rule,
       locations: try locations.ifNotEmpty?.toJSON(with: locationsContext),
-      relatedLocations: nil,  // FIXME
-      suppressions: nil,  // FIXME
+      relatedLocations: try relatedLocations.ifNotEmpty?.toJSON(
+        with: locationsContext),
+      suppressions: try suppressions.ifNotEmpty?.toJSON(with: locationsContext),
       fixes: nil,  // FIXME
       fingerprints: try fingerprints.ifNotEmpty?.toJSON(),
       partialFingerprints: try partialFingerprints.ifNotEmpty?.toJSON(),

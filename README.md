@@ -1,5 +1,6 @@
 # swift-toolchain-sarif
 
+
 The swift-toolchain-sarif package is a set of libraries for working with SARIF (Static Analysis Results Interchange Format) files, based on the the open standard available [here](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html). This package is used by the Swift front-end to generate SARIF files containing Swift diagnostics, and by the Swift driver to merge the SARIF files produced by multiple front-end invocations into a single SARIF file for each Swift module. This package can also be used by custom tools that need to manipulate SARIF files.
 
 ## Modules
